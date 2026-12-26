@@ -1,0 +1,129 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            rid: win-x64
+            name: win-x64
+            include_analytics: true
+          - os: windows-latest
+            rid: win-x64
+            name: win-x64-no-analytics
+            include_analytics: false
+          - os: ubuntu-latest
+            rid: linux-x64
+            name: linux-x64
+            include_analytics: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.x'
+
+      - name: Determine version
+        id: version
+        shell: bash
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="0.0.0-dev.${{ github.run_number }}"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Version: $VERSION"
+
+      - name: Publish
+        run: >
+          dotnet publish AffinityPatcher/AffinityPatcher.csproj
+          -c Release
+          -r ${{ matrix.rid }}
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:PublishTrimmed=true
+          -p:DebugType=none
+          -p:Version=${{ steps.version.outputs.version }}
+          -p:InformationalVersion=${{ steps.version.outputs.version }}
+          -o publish
+
+      - name: Remove analytics tools if not needed
+        if: matrix.include_analytics == false && matrix.rid == 'win-x64'
+        shell: pwsh
+        run: |
+          Remove-Item -Path publish/dll_universal_patcher.dll, publish/dll-proxy-generator.exe, publish/patches.toml -Force -ErrorAction SilentlyContinue
+          Write-Host "Removed analytics patching tools for no-analytics variant"
+
+      - name: Package Windows
+        if: startsWith(matrix.rid, 'win')
+        shell: pwsh
+        run: |
+          $zipName = "AffinityPatcher-${{ matrix.name }}.zip"
+          Compress-Archive -Path publish/* -DestinationPath $zipName -Force
+          Write-Host "Created $zipName"
+
+      - name: Package Linux
+        if: matrix.rid == 'linux-x64'
+        run: |
+          cd publish
+          zip -r "../AffinityPatcher-${{ matrix.name }}.zip" .
+          cd ..
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AffinityPatcher-${{ matrix.name }}
+          path: AffinityPatcher-*.zip
+          retention-days: 7
+
+  release:
+    name: Create GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: List files
+        run: find artifacts -type f
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/**/*.zip
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+          body: |
+            ## AffinityPatcher ${{ github.ref_name }}
+
+            ### Assets
+            - **AffinityPatcher-win-x64.zip**: Full Windows build including Snowplow analytics patch tools (`dll_universal_patcher.dll`, `dll-proxy-generator.exe`, `patches.toml`).
+            - **AffinityPatcher-win-x64-no-analytics.zip**: Windows build without the analytics DLL patcher tools (only the patcher executable). Use `--no-analytics-patch` or this variant to skip Snowplow analytics modifications.
+            - **AffinityPatcher-linux-x64.zip**: Linux build (for use under Wine or for patching Windows binaries from Linux). Does not include analytics tools.
+
+            See the [README](https://github.com/Still34/AffinityPatcher#usage) for usage instructions.
+
+            The analytics patch is only applied when running on Windows and the tools are present.
