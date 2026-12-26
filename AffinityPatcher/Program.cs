@@ -78,6 +78,11 @@ namespace AffinityPatcher
                 throw new FileNotFoundException("Cannot find the required Affinity assembly (Serif.Interop.Persona.dll).");
 
             PatchAffinityAssembly(personaAssembly.FullName, verbose: verbose, keepOriginal: keepOriginal);
+
+            // crash report client, v3.x only
+            var backtraceAssembly = FindAssembly("Backtrace.dll", directoryInfo);
+            if (backtraceAssembly != null)
+                PatchBacktraceAssembly(backtraceAssembly.FullName, verbose: verbose, keepOriginal: keepOriginal);
         }
 
         private static FileInfo? FindAssembly(string dllName, DirectoryInfo? directoryInfo)
@@ -120,6 +125,38 @@ namespace AffinityPatcher
             {
                 return false;
             }
+        }
+
+        private static void PatchBacktraceAssembly(string targetFile, bool verbose, bool keepOriginal)
+        {
+            var tempOutput = Path.GetTempFileName();
+
+            using (var module = ModuleDefMD.Load(targetFile, ModuleDef.CreateModuleContext()))
+            {
+                // This method loads the stored crashes and is responsible for the timer that sends the crash reports
+                // Returning ensures nothing is stored or sent
+                var databaseStart = module.Types.FirstOrDefault(x => x.FullName == "Backtrace.BacktraceDatabase")
+                    ?.Methods.FirstOrDefault(x => x.Name == "Start");
+                if (databaseStart == null)
+                {
+                    File.Delete(tempOutput);
+                    return;
+                }
+
+                if (keepOriginal)
+                    BackupOriginal(targetFile);
+
+                if (verbose)
+                {
+                    AnsiConsole.MarkupLine(
+                        $"Located [grey]{databaseStart.FullName}[/], patching with [grey]\"return\"[/].");
+                }
+
+                Patcher.PatchWithRet(databaseStart.Body);
+                SaveAssembly(module, tempOutput, new List<string> { databaseStart.FullName }, "Backtrace");
+            }
+
+            FinalizeAssembly(targetFile, tempOutput);
         }
 
         private static bool CanPatchFromBackup(string targetFile, string backupFile)
@@ -244,6 +281,22 @@ namespace AffinityPatcher
                         Patcher.PatchWithLdcRet(method.Body, 1);
                         patchedList.Add(method.FullName);
                     }
+                }
+
+                var serifCrashHandlerOptionsTypeName = "Serif.Interop.Persona.CrashHandlerOptions";
+                var serifCrashHandlerOptions = module.Types.FirstOrDefault(x => x.FullName == serifCrashHandlerOptionsTypeName);
+                var includeDiagnosticId =
+                    serifCrashHandlerOptions?.Methods.FirstOrDefault(x => x.Name == "get_IncludeDiagnosticId");
+                if (includeDiagnosticId != null)
+                {
+                    if (verbose)
+                    {
+                        AnsiConsole.MarkupLine(
+                            $"Located [grey]{includeDiagnosticId.FullName}[/], patching with [grey]\"return false\"[/].");
+                    }
+
+                    Patcher.PatchWithLdcRet(includeDiagnosticId.Body, 0);
+                    patchedList.Add(includeDiagnosticId.FullName);
                 }
 
                 SaveAssembly(module, tempOutput, patchedList, "Affinity");
