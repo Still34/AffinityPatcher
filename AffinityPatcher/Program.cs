@@ -88,13 +88,44 @@ namespace AffinityPatcher
             return expectedFi.Exists ? expectedFi : null;
         }
 
+        private static void BackupOriginal(string targetFile)
+        {
+            var backupFile = targetFile + ".bak";
+            var name = Path.GetFileName(targetFile);
+
+            if (File.Exists(backupFile) && !IsSigned(targetFile))
+            {
+                AnsiConsole.MarkupLine($"[grey]{name} is already patched, keeping the existing backup.[/]");
+                return;
+            }
+
+            File.Copy(targetFile, backupFile, overwrite: true);
+            AnsiConsole.MarkupLine($"[green]Backed up original {name}.[/]");
+        }
+
+        private static bool IsSigned(string file)
+        {
+            using var stream = File.OpenRead(file);
+            try
+            {
+                var header = new System.Reflection.PortableExecutable.PEHeaders(stream).PEHeader;
+                if (header == null)
+                    return false;
+
+                var table = header.CertificateTableDirectory;
+                return table.RelativeVirtualAddress > 0 && table.Size > 0 &&
+                       (long)table.RelativeVirtualAddress + table.Size <= stream.Length;
+            }
+            catch (BadImageFormatException)
+            {
+                return false;
+            }
+        }
+
         private static void PatchAffinityAssembly(string targetFile, bool verbose, bool keepOriginal)
         {
             if (keepOriginal)
-            {
-                File.Copy(targetFile, targetFile + ".bak", overwrite: true);
-                AnsiConsole.MarkupLine("[green]Backed up original Affinity assembly.[/]");
-            }
+                BackupOriginal(targetFile);
 
             var moduleContext = ModuleDef.CreateModuleContext();
             var tempOutput = Path.GetTempFileName();
