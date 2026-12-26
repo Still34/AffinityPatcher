@@ -50,7 +50,7 @@ namespace AffinityPatcher
 
                 bool hasWriteAccess = DirectoryAccessGeneric.HasWriteAccess(di.FullName);
                 if (shouldVerbose)
-                    AnsiConsole.MarkupLine($"[grey]Checking write access to {di.FullName}: {hasWriteAccess}[/]");
+                    AnsiConsole.MarkupLine($"[grey]Checking write access to {Markup.Escape(di.FullName)}: {hasWriteAccess}[/]");
                 if (!hasWriteAccess)
                     throw new AccessViolationException("Target directory does not have write access. You may need to re-run this application as administrator.");
 
@@ -289,7 +289,7 @@ namespace AffinityPatcher
             File.Move(tempOutput, targetFile, overwrite: true);
 
             AnsiConsole.MarkupLine(
-                $"[green]Assembly saved as {targetFile}[/] with file size [bold]{new FileInfo(targetFile).Length.Bytes().Humanize()}[/].");
+                $"[green]Assembly saved as {Markup.Escape(targetFile)}[/] with file size [bold]{new FileInfo(targetFile).Length.Bytes().Humanize()}[/].");
         }
     }
 }
