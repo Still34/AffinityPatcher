@@ -17,10 +17,10 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <PackageReference Include="dnlib" Version="4.5.0" />
-      <PackageReference Include="Humanizer.Core" Version="3.0.0-beta.96" />
-      <PackageReference Include="Spectre.Console" Version="0.50.0" />
-      <PackageReference Include="System.CommandLine" Version="2.0.0-beta4.22272.1" />
+      <PackageReference Include="dnlib" Version="5.0.0" />
+      <PackageReference Include="Humanizer.Core" Version="3.0.10" />
+      <PackageReference Include="Spectre.Console" Version="0.57.2" />
+      <PackageReference Include="System.CommandLine" Version="3.0.1" />
     </ItemGroup>
 
 </Project>

@@ -18,25 +18,33 @@ namespace AffinityPatcher
             var rootCommand =
                 new RootCommand("Universal application patcher for Affinity series of products (v1.x ~ v3.x).");
 
-            var inputOptions = new Option<DirectoryInfo?>("--input",
-                    description: "Target application directory (i.e., path containing the main executable).")
-            { IsRequired = true };
-
-            var modeOptions = new Option<PatcherMode>("--mode",
-                    description: "Select which application to patch.")
-            { IsRequired = false };
-            modeOptions.SetDefaultValue(PatcherMode.Affinity);
-
-            var verboseOptions = new Option<bool>("--verbose", description: "Enable verbose logging.");
-            var backupOptions = new Option<bool>("--keep", description: "Backup original assembly.");
-
-            rootCommand.AddOption(inputOptions);
-            rootCommand.AddOption(modeOptions);
-            rootCommand.AddOption(verboseOptions);
-            rootCommand.AddOption(backupOptions);
-
-            rootCommand.SetHandler((di, mode, shouldVerbose, shouldBackup) =>
+            var inputOptions = new Option<DirectoryInfo?>("--input")
             {
+                Description = "Target application directory (i.e., path containing the main executable).",
+                Required = true
+            };
+
+            var modeOptions = new Option<PatcherMode>("--mode")
+            {
+                Description = "Select which application to patch.",
+                DefaultValueFactory = _ => PatcherMode.Affinity
+            };
+
+            var verboseOptions = new Option<bool>("--verbose") { Description = "Enable verbose logging." };
+            var backupOptions = new Option<bool>("--keep") { Description = "Backup original assembly." };
+
+            rootCommand.Options.Add(inputOptions);
+            rootCommand.Options.Add(modeOptions);
+            rootCommand.Options.Add(verboseOptions);
+            rootCommand.Options.Add(backupOptions);
+
+            rootCommand.SetAction(parseResult =>
+            {
+                var di = parseResult.GetValue(inputOptions);
+                var mode = parseResult.GetValue(modeOptions);
+                var shouldVerbose = parseResult.GetValue(verboseOptions);
+                var shouldBackup = parseResult.GetValue(backupOptions);
+
                 if (di is not { Exists: true })
                     throw new DirectoryNotFoundException($"Cannot find the target {mode} directory.");
 
@@ -56,9 +64,9 @@ namespace AffinityPatcher
                     default:
                         throw new ArgumentException("Invalid patcher mode specified.");
                 }
-            }, inputOptions, modeOptions, verboseOptions, backupOptions);
+            });
 
-            return await rootCommand.InvokeAsync(args);
+            return await rootCommand.Parse(args).InvokeAsync();
         }
 
         private static void PatchAffinity(DirectoryInfo directoryInfo, bool verbose, bool keepOriginal)

@@ -40,11 +40,11 @@ Usage:
 
 Options:
   --input <input> (REQUIRED)  Target application directory (i.e., path containing the main executable).
-  --mode <Affinity|DxO>       Select which application to patch. [default: Affinity]
+  --mode <Affinity>           Select which application to patch. [default: Affinity]
   --verbose                   Enable verbose logging.
   --keep                      Backup original assembly.
-  --version                   Show version information
   -?, -h, --help              Show help and usage information
+  --version                   Show version information
 ```
 
 ## Is this safe?

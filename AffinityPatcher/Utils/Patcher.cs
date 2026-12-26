@@ -5,8 +5,10 @@ namespace AffinityPatcher.Utils;
 
 public static class Patcher
 {
-    public static void PatchWithLdcRet(CilBody cilBody, int ldcValue)
+    public static void PatchWithLdcRet(CilBody? cilBody, int ldcValue)
     {
+        ArgumentNullException.ThrowIfNull(cilBody);
+
         cilBody.Instructions.Clear();
         cilBody.ExceptionHandlers.Clear();
         cilBody.Variables.Clear();
@@ -14,7 +16,7 @@ public static class Patcher
         cilBody.Instructions.Add(Instruction.Create(OpCodes.Ret));
     }
 
-    public static void PatchWithLdcRetVerbose(string methodFullName, CilBody cilBody, int ldcValue, bool verbose = false)
+    public static void PatchWithLdcRetVerbose(string methodFullName, CilBody? cilBody, int ldcValue, bool verbose = false)
     {
         if (verbose)
             AnsiConsole.MarkupLine(
