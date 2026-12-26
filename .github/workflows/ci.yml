@@ -36,4 +36,3 @@ jobs:
           --self-contained true
           -p:PublishSingleFile=true
           -o publish-test
-          --no-restore
