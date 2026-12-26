@@ -31,11 +31,17 @@ public static class AnalyticsPatch
         }
 
         var toolDirectory = AppContext.BaseDirectory;
-        foreach (var file in new[] { PatcherDll, PatchList, ProxyGenerator })
+        var missing = new[] { PatcherDll, PatchList, ProxyGenerator }
+            .Where(file => !File.Exists(Path.Join(toolDirectory, file)))
+            .ToList();
+
+        // a release without these files leaves the analytics patch out
+        if (missing.Count > 0)
         {
-            if (!File.Exists(Path.Join(toolDirectory, file)))
-                throw new FileNotFoundException(
-                    $"Cannot find {file} next to the patcher. Extract the whole release, or skip the analytics patch with --no-analytics-patch.");
+            AnsiConsole.MarkupLine(
+                $"[yellow]Skipping the analytics patch: {string.Join(", ", missing)} not found next to the patcher. " +
+                "Use a release that includes the analytics patch files to have it installed.[/]");
+            return;
         }
 
         foreach (var file in new[] { PatcherDll, PatchList })

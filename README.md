@@ -32,7 +32,7 @@ Simple application for patching license activation amongst Affinity v3.x/v2.x/v1
 
 1. Obtain the product installer and install it as usual. The links are not provided here. Do your own homework.
 1. Make sure the desired application is not running.
-1. Extract the patcher to your directory of choice. Keep the files that come with it (`dll_universal_patcher.dll`, `dll-proxy-generator.exe`, `patches.toml`) next to it; they are the Snowplow analytics patch.
+1. Extract the patcher to your directory of choice. Keep the files that come with it (`dll_universal_patcher.dll`, `dll-proxy-generator.exe`, `patches.toml`) next to it; they are the Snowplow analytics patch. A release without these files skips that patch.
 1. Open your favorite shell (`cmd`, `powershell`, `pwsh`, etc.) and navigate to the directory; you may need to run your shell as Administrator if your product is installed under `Program Files`.
 1. Execute the patcher with arguments that targets the directory containing the product (e.g., `./AffinityPatcher.exe --input C:\Affinity\Photos --keep --verbose`)
 
@@ -59,7 +59,7 @@ Options:
 dotnet publish AffinityPatcher -c Release
 ```
 
-The build downloads namazso's `dll_universal_patcher.dll` and `dll-proxy-generator.exe` at the versions pinned in `AffinityPatcher.csproj`, checks their SHA-256, and puts them in the publish folder next to `AffinityPatcher.exe` and `patches.toml`. That folder is what a release ships.
+The build downloads namazso's `dll_universal_patcher.dll` and `dll-proxy-generator.exe` at the versions pinned in `AffinityPatcher.csproj`, checks their SHA-256, and puts them in the publish folder next to `AffinityPatcher.exe` and `patches.toml`. That folder is what a release ships. For a release without the analytics patch, ship `AffinityPatcher.exe` on its own.
 
 ## Is this safe?
 

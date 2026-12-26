@@ -11,6 +11,7 @@ One way around this is to patch the native code at runtime, and to keep this cle
 
 AffinityPatcher installs the patch by itself when it patches an Affinity 3.x directory (pass `--no-analytics-patch` to skip it): it copies `dll_universal_patcher.dll` and `patches.toml` from its own folder into the directory containing `Affinity.exe` and runs `dll-proxy-generator.exe` to create `mscms.dll` there.
 - `dll-proxy-generator.exe` needs the Microsoft Visual C++ Redistributable (x64).
+- When these files are not next to the patcher (a release without the analytics patch), this step is skipped with a note.
 
 To install by hand, copy `dll_universal_patcher.dll` and `patches.toml` into that directory and generate `mscms.dll` as shown under "Proxy generation".
 - `dll_universal_patcher.dll` must be release 2.x, which reads `patches.toml`.
