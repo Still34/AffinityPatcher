@@ -122,15 +122,36 @@ namespace AffinityPatcher
             }
         }
 
+        private static bool CanPatchFromBackup(string targetFile, string backupFile)
+        {
+            if (!File.Exists(backupFile) || IsSigned(targetFile) || !IsSigned(backupFile))
+                return false;
+
+            using var target = ModuleDefMD.Load(targetFile);
+            using var backup = ModuleDefMD.Load(backupFile);
+            /// patching should keep the module version ID
+            /// different ID means the backup is likely from another build
+            return target.Mvid != null && target.Mvid == backup.Mvid;
+        }
+
         private static void PatchAffinityAssembly(string targetFile, bool verbose, bool keepOriginal)
         {
             if (keepOriginal)
                 BackupOriginal(targetFile);
 
+            // patch from backup instead of running it on a patched file
+            var sourceFile = targetFile;
+            if (CanPatchFromBackup(targetFile, targetFile + ".bak"))
+            {
+                sourceFile = targetFile + ".bak";
+                AnsiConsole.MarkupLine(
+                    $"[grey]{Path.GetFileName(targetFile)} is already patched, patching its backup of the original instead.[/]");
+            }
+
             var moduleContext = ModuleDef.CreateModuleContext();
             var tempOutput = Path.GetTempFileName();
 
-            using (var module = ModuleDefMD.Load(targetFile, moduleContext))
+            using (var module = ModuleDefMD.Load(sourceFile, moduleContext))
             {
                 var patchedList = new List<string>();
                 var serifApplicationTypeName = "Serif.Interop.Persona.Application";
