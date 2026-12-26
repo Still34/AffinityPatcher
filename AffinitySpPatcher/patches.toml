@@ -8,3 +8,30 @@ max_matches = 1
 triggers = ["initialize", "dll_load"]
 section = "executable"
 allowed_to_fail = false
+
+# snowplow::Emitter::start returns at once, so the thread that uploads the stored
+# event queue (sp.db) never runs.
+[[patches]]
+name = "snowplow::Emitter::start - Patch to ret"
+modules = ["libacs.dll"]
+pattern = "48 89 5C 24 ? 57 48 83 EC ? 48 8B D9 0F 57 C0 0F 11 44 24 ? 48 8D B9 ? ? ? ? 48 89 7C 24 ? C6 44 24 ? 00 48 8B CF FF 15"
+replacement = "C3"
+min_matches = 1
+max_matches = 1
+triggers = ["initialize", "dll_load"]
+section = "executable"
+allowed_to_fail = false
+
+# Crashpad::CrashHandler::SetUploadsEnabled(bool): "movzx ebx, dl" becomes
+# "xor ebx, ebx", so uploads are switched off whatever the caller asks for.
+[[patches]]
+name = "Crashpad::CrashHandler::SetUploadsEnabled - Patch to always pass false"
+modules = ["libcrashpad.dll"]
+pattern = "40 53 48 83 EC 20 48 8B 49 10 0F B6 DA 48 85 C9 74 16 48 8B 01 FF 50 08 48 8B C8 0F B6 D3 48 83 C4 20 5B E9 ? ? ? ?"
+offset = 10
+replacement = "31 DB 90"
+min_matches = 1
+max_matches = 1
+triggers = ["initialize", "dll_load"]
+section = "executable"
+allowed_to_fail = false

@@ -20,6 +20,10 @@ It is recommended that you also remove the `%APPDATA%\Affinity\Common\3.0\sp.db`
 
 The patcher writes a single `0xC3` (`ret`) over the entry of `Affinity::CloudServices::Analytics::Emitter::DispatchSnowplowSelfDescribingEvent` in `libacs.dll`, in memory, as the module loads.
 
+A second patch writes `ret` over the entry of `snowplow::Emitter::start`, also in `libacs.dll`. The thread that uploads the stored queue (`sp.db`) is then never started, so events queued before the patch was installed are not sent either.
+
+A third patch is in `libcrashpad.dll`: `Crashpad::CrashHandler::SetUploadsEnabled` always passes `false`, which keeps `crashpad_handler.exe` from uploading dumps even where the managed upload policy patch is missing.
+
 If a pattern does not match exactly once, the patcher shows a "DLL Universal Patcher failed!" dialog that names the patch and ends the process, so Affinity never runs half patched.
 
 ## After an Affinity update

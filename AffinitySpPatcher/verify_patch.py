@@ -27,6 +27,9 @@ EXPORTS = {
     "Affinity::CloudServices::Analytics::Emitter::DispatchSnowplowSelfDescribingEvent - Patch to ret":
         "?DispatchSnowplowSelfDescribingEvent@Emitter@Analytics@CloudServices"
         "@Affinity@@IEAAXW4AppIdentifier@34@",
+    "snowplow::Emitter::start - Patch to ret": None,
+    "Crashpad::CrashHandler::SetUploadsEnabled - Patch to always pass false":
+        "?SetUploadsEnabled@CrashHandler@Crashpad@@QEAAX_N@Z",
 }
 
 
