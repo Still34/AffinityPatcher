@@ -55,7 +55,7 @@ dll-proxy-generator.exe ^
 
 The Snowplow tracker and local session bookkeeping are still created, and `sess.db` still gets a session row. Nothing is transmitted, because nothing is ever dispatched, but that local state exists.
 
-A persistent `urn:affinitycloud:anon-device:<id>` identifier survives deletion of both `sp.db` and `sess.db`. It is likely held in `cs.dat`, which is unconfirmed. Delete that too for a clean identity.
+A persistent `urn:affinitycloud:anon-device:<id>` identifier survives deletion of `sp.db`, `sess.db` and `cs.dat`. It is not stored: `libacs.dll` computes it on every run from the `Machine ID` value under `HKLM\SOFTWARE\Serif\Affinity`, or from `%ProgramData%\Affinity\Common\sysid` when that value is absent. The patch keeps it from being sent with analytics, but the same machine ID is also sent as a header on Affinity's other API requests, which this patch does not touch.
 
 Crash reporting is handled by AffinityPatcher itself rather than by this patch: the crash report upload policy is set to never, which keeps `crashpad_handler.exe` from uploading dumps, and the managed crash report client (`Backtrace.dll`) is patched so that it stores and sends nothing. `crashpad_handler.exe` still runs as its own process and keeps dumps locally.
 
