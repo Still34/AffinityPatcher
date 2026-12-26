@@ -23,21 +23,6 @@ Simple application for patching license activation amongst Affinity v3.x/v2.x/v1
 - Skip linking Affinity ID / Canva account
     - This means features that require Canva Premium (ones with a crown logo next to the feature) will not work.
 
-### DxO
-
-> [!NOTE]  
-> The implementation is currently broken. See [#9](https://github.com/Still34/AffinityPatcher/issues/9).
-
-- Features
-    - IsActivated
-    - IsTemporary
-    - IsDemo
-    - IsValid
-    - RemainingOfflineDays
-    - RemainingDays
-- Activation
-    - IsElite
-
 ## Usage
 
 1. Obtain the product installer and install it as usual. The links are not provided here. Do your own homework.

@@ -53,9 +53,6 @@ namespace AffinityPatcher
                     case PatcherMode.Affinity:
                         PatchAffinity(di, shouldVerbose, shouldBackup);
                         break;
-                    case PatcherMode.DxO:
-                        PatchDxO(di, shouldVerbose, shouldBackup);
-                        break;
                     default:
                         throw new ArgumentException("Invalid patcher mode specified.");
                 }
@@ -73,20 +70,6 @@ namespace AffinityPatcher
                 throw new FileNotFoundException("Cannot find the required Affinity assembly (Serif.Interop.Persona.dll).");
 
             PatchAffinityAssembly(personaAssembly.FullName, verbose: verbose, keepOriginal: keepOriginal);
-        }
-
-        private static void PatchDxO(DirectoryInfo directoryInfo, bool verbose, bool keepOriginal)
-        {
-            AnsiConsole.MarkupLine("[blue]Starting DxO PhotoLab patching process...[/]");
-
-            var activationAssembly = FindAssembly("DxO.PhotoLab.Activation.dll", directoryInfo);
-            var activationInteropAssembly = FindAssembly("DxO.PhotoLab.Activation.Interop.dll", directoryInfo);
-
-            if (activationAssembly == null || activationInteropAssembly == null)
-                throw new FileNotFoundException("Cannot find the required DxO assemblies.");
-
-            PatchDxOAssembly(activationAssembly.FullName, verbose: verbose, keepOriginal: keepOriginal);
-            PatchDxOAssembly(activationInteropAssembly.FullName, verbose: verbose, keepOriginal: keepOriginal);
         }
 
         private static FileInfo? FindAssembly(string dllName, DirectoryInfo? directoryInfo)
@@ -204,80 +187,6 @@ namespace AffinityPatcher
                 }
 
                 SaveAssembly(module, tempOutput, patchedList, "Affinity");
-            }
-
-            FinalizeAssembly(targetFile, tempOutput);
-        }
-
-        private static void PatchDxOAssembly(string targetFile, bool verbose, bool keepOriginal)
-        {
-            if (keepOriginal)
-            {
-                var backupPath = targetFile + ".bak";
-                File.Copy(targetFile, backupPath, overwrite: true);
-                AnsiConsole.MarkupLine($"[green]Backed up original DxO assembly as \"{backupPath}\".[/]");
-            }
-
-            var moduleContext = ModuleDef.CreateModuleContext();
-            var tempOutput = Path.GetTempFileName();
-
-            using (var module = ModuleDefMD.Load(targetFile, moduleContext))
-            {
-                var patchedList = new List<string>();
-                var features = module.Types.Where(x => x.FullName.Contains("DxO.PhotoLab.Activation.Feature") || x.FullName.Contains("DxOActivation"));
-
-                foreach (var feature in features)
-                {
-                    var methodsToPatchToTrue = feature?.Methods.Where(x => x.HasBody).Where(x =>
-                        x.Name.EndsWith("IsValid") || x.Name.EndsWith("HasAnyLicense") ||
-                        x.Name.EndsWith("IsActivated") || x.Name.EndsWith("IsElite"));
-
-                    if (methodsToPatchToTrue != null)
-                    {
-                        foreach (var method in methodsToPatchToTrue)
-                        {
-                            Patcher.PatchWithLdcRetVerbose(method.FullName, method.Body, 1, verbose);
-                            patchedList.Add(method.FullName);
-                        }
-                    }
-
-                    var methodsToPatchToFalse = feature?.Methods.Where(x => x.HasBody).Where(x =>
-                        x.Name.EndsWith("IsExpired") || x.Name.EndsWith("IsDemo") ||
-                        x.Name.EndsWith("IsTemporary") || x.Name == "Check");
-
-                    if (methodsToPatchToFalse != null)
-                    {
-                        foreach (var method in methodsToPatchToFalse)
-                        {
-                            Patcher.PatchWithLdcRetVerbose(method.FullName, method.Body, 0, verbose);
-                            patchedList.Add(method.FullName);
-                        }
-                    }
-
-                    var methodsToPatchToTwo = feature?.Methods.Where(x => x.HasBody).Where(x => x.Name.EndsWith("DemoType"));
-                    if (methodsToPatchToTwo != null)
-                    {
-                        foreach (var method in methodsToPatchToTwo)
-                        {
-                            Patcher.PatchWithLdcRetVerbose(method.FullName, method.Body, 2, verbose);
-                            patchedList.Add(method.FullName);
-                        }
-                    }
-
-                    var methodsToPatchToSpecifiedAmount = feature?.Methods.Where(x => x.HasBody).Where(x =>
-                        x.Name.EndsWith("RemainingDays") || x.Name == "RemainingOfflineDays");
-
-                    if (methodsToPatchToSpecifiedAmount != null)
-                    {
-                        foreach (var method in methodsToPatchToSpecifiedAmount)
-                        {
-                            Patcher.PatchWithLdcRetVerbose(method.FullName, method.Body, 99, verbose);
-                            patchedList.Add(method.FullName);
-                        }
-                    }
-                }
-
-                SaveAssembly(module, tempOutput, patchedList, "DxO");
             }
 
             FinalizeAssembly(targetFile, tempOutput);
