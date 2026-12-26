@@ -23,4 +23,33 @@
       <PackageReference Include="System.CommandLine" Version="3.0.1" />
     </ItemGroup>
 
+    <!--
+        Analytics patch (see AffinitySpPatcher): patches.toml and namazso's two tools go next to the
+        patcher. The tools are downloaded at a pinned version and checked against a pinned SHA-256.
+    -->
+    <ItemGroup>
+      <None Include="..\AffinitySpPatcher\patches.toml" Link="patches.toml" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    </ItemGroup>
+
+    <Target Name="FetchAnalyticsTools" BeforeTargets="AssignTargetPaths" Condition="$(RuntimeIdentifier.StartsWith('win')) and '$(DesignTimeBuild)' != 'true'">
+        <PropertyGroup>
+            <UniversalPatcherVersion>2.0.0</UniversalPatcherVersion>
+            <ProxyGeneratorVersion>0.2.0</ProxyGeneratorVersion>
+            <!-- the versions are part of the folder name, so a bump never meets an older download -->
+            <AnalyticsToolsDir>$(BaseIntermediateOutputPath)analytics-tools/$(UniversalPatcherVersion)_$(ProxyGeneratorVersion)/</AnalyticsToolsDir>
+        </PropertyGroup>
+
+        <DownloadFile SourceUrl="https://github.com/namazso/dll-universal-patcher/releases/download/$(UniversalPatcherVersion)/x86_64.zip" DestinationFolder="$(AnalyticsToolsDir)" Condition="!Exists('$(AnalyticsToolsDir)x86_64.zip')" />
+        <VerifyFileHash File="$(AnalyticsToolsDir)x86_64.zip" Hash="fc555d940db22900b03413dbfe6713eb89431172d95fe552e84a8275f2d6dd24" />
+        <Unzip SourceFiles="$(AnalyticsToolsDir)x86_64.zip" DestinationFolder="$(AnalyticsToolsDir)" />
+
+        <DownloadFile SourceUrl="https://github.com/namazso/dll-proxy-generator/releases/download/$(ProxyGeneratorVersion)/dll-proxy-generator.exe" DestinationFolder="$(AnalyticsToolsDir)" Condition="!Exists('$(AnalyticsToolsDir)dll-proxy-generator.exe')" />
+        <VerifyFileHash File="$(AnalyticsToolsDir)dll-proxy-generator.exe" Hash="c7c1049243d3ca7df9efc89e311cbf7eea356e275d8b4d41e2da03a069082528" />
+
+        <ItemGroup>
+          <None Include="$(AnalyticsToolsDir)dll_universal_patcher.dll" Link="dll_universal_patcher.dll" CopyToOutputDirectory="Always" ExcludeFromSingleFile="true" />
+          <None Include="$(AnalyticsToolsDir)dll-proxy-generator.exe" Link="dll-proxy-generator.exe" CopyToOutputDirectory="Always" ExcludeFromSingleFile="true" />
+        </ItemGroup>
+    </Target>
+
 </Project>

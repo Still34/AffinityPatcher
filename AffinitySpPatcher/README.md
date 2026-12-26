@@ -9,10 +9,13 @@ One way around this is to patch the native code at runtime, and to keep this cle
 
 ## Install
 
-Copy `mscms.dll`, `dll_universal_patcher.dll` and `patches.toml` into the directory containing `Affinity.exe`.
+AffinityPatcher installs the patch by itself when it patches an Affinity 3.x directory (pass `--no-analytics-patch` to skip it): it copies `dll_universal_patcher.dll` and `patches.toml` from its own folder into the directory containing `Affinity.exe` and runs `dll-proxy-generator.exe` to create `mscms.dll` there.
+- `dll-proxy-generator.exe` needs the Microsoft Visual C++ Redistributable (x64).
+
+To install by hand, copy `dll_universal_patcher.dll` and `patches.toml` into that directory and generate `mscms.dll` as shown under "Proxy generation".
 - `dll_universal_patcher.dll` must be release 2.x, which reads `patches.toml`.
 
-To uninstall, delete those three files.
+To uninstall, delete `mscms.dll`, `dll_universal_patcher.dll` and `patches.toml`.
 
 It is recommended that you also remove the `%APPDATA%\Affinity\Common\3.0\sp.db` and its `-wal` sidecar as well upon installation to clear previously unflushed events.
 
@@ -28,7 +31,7 @@ If a pattern does not match exactly once, the patcher shows a "DLL Universal Pat
 
 ## After an Affinity update
 
-Future updates with Affinity's installer may remove the installed patches - you may need to re-apply them when updating.
+Future updates with Affinity's installer may remove the installed patches - run AffinityPatcher again after updating.
 
 To check the patterns against a new build before starting it:
 
@@ -65,4 +68,4 @@ The files written for this kit (`patches.toml`, `verify_patch.py` and this docum
 
 `dll_universal_patcher.dll` and `dll-proxy-generator.exe` are by namazso, under the BSD Zero Clause License (0BSD).
 
-`mscms.dll` here is output from that generator. It holds export forwarder stubs naming the Windows `mscms.dll` entry points and contains no Microsoft code.
+`mscms.dll` is output from that generator. It holds export forwarder stubs naming the Windows `mscms.dll` entry points and contains no Microsoft code.

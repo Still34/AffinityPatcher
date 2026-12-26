@@ -32,11 +32,16 @@ namespace AffinityPatcher
 
             var verboseOptions = new Option<bool>("--verbose") { Description = "Enable verbose logging." };
             var backupOptions = new Option<bool>("--keep") { Description = "Backup original assembly." };
+            var noAnalyticsOptions = new Option<bool>("--no-analytics-patch")
+            {
+                Description = "Do not install the Snowplow analytics patch (v3.x)."
+            };
 
             rootCommand.Options.Add(inputOptions);
             rootCommand.Options.Add(modeOptions);
             rootCommand.Options.Add(verboseOptions);
             rootCommand.Options.Add(backupOptions);
+            rootCommand.Options.Add(noAnalyticsOptions);
 
             rootCommand.SetAction(parseResult =>
             {
@@ -44,6 +49,7 @@ namespace AffinityPatcher
                 var mode = parseResult.GetValue(modeOptions);
                 var shouldVerbose = parseResult.GetValue(verboseOptions);
                 var shouldBackup = parseResult.GetValue(backupOptions);
+                var noAnalyticsPatch = parseResult.GetValue(noAnalyticsOptions);
 
                 if (di is not { Exists: true })
                     throw new DirectoryNotFoundException($"Cannot find the target {mode} directory.");
@@ -59,7 +65,7 @@ namespace AffinityPatcher
                 switch (mode)
                 {
                     case PatcherMode.Affinity:
-                        PatchAffinity(di, shouldVerbose, shouldBackup);
+                        PatchAffinity(di, shouldVerbose, shouldBackup, !noAnalyticsPatch);
                         break;
                     default:
                         throw new ArgumentException("Invalid patcher mode specified.");
@@ -69,7 +75,7 @@ namespace AffinityPatcher
             return await rootCommand.Parse(args).InvokeAsync();
         }
 
-        private static void PatchAffinity(DirectoryInfo directoryInfo, bool verbose, bool keepOriginal)
+        private static void PatchAffinity(DirectoryInfo directoryInfo, bool verbose, bool keepOriginal, bool patchAnalytics)
         {
             AnsiConsole.MarkupLine("[blue]Starting Affinity patching process...[/]");
 
@@ -83,6 +89,9 @@ namespace AffinityPatcher
             var backtraceAssembly = FindAssembly("Backtrace.dll", directoryInfo);
             if (backtraceAssembly != null)
                 PatchBacktraceAssembly(backtraceAssembly.FullName, verbose: verbose, keepOriginal: keepOriginal);
+
+            if (patchAnalytics)
+                AnalyticsPatch.Install(directoryInfo, verbose);
         }
 
         private static FileInfo? FindAssembly(string dllName, DirectoryInfo? directoryInfo)
